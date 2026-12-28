@@ -1,0 +1,107 @@
+# docker-compose для локальной разработки / staging.
+#
+# Горизонтальное масштабирование: api можно поднять в нескольких репликах
+# (`docker compose up --scale api=3`) за внешним балансировщиком — контейнер
+# не хранит состояния локально (сессии — в Postgres/Redis, не в памяти процесса
+# и не на диске контейнера). В проде эту роль обычно берёт Kubernetes/ECS.
+#
+# ОГОВОРКА к предыдущему абзацу: том `moda_media_data` (загруженные фото
+# товаров) — исключение. Named volume в Docker Compose привязан к одному
+# хосту, поэтому при `--scale api=N` на одной машине все реплики делят его
+# нормально, но при реальном многосерверном деплое (Kubernetes и т.п.) это
+# должен быть shared-storage (NFS/EFS) или, лучше, реализация
+# `IImageStorage` поверх S3-совместимого объектного хранилища — см.
+# app/repositories/filesystem/image_storage.py.
+
+services:
+  # 2026-07-31: раньше миграции нигде не применялись автоматически —
+  # `Dockerfile`'s CMD сразу запускал uvicorn, и после `docker compose up`
+  # на чистой базе (или после добавления новой миграции в код) API либо не
+  # мог сделать ни один запрос к БД, либо работал с устаревшей схемой, пока
+  # кто-то не вспоминал вручную выполнить `alembic upgrade head` в
+  # контейнере. Сделано отдельным одноразовым сервисом (а не встроено в
+  # CMD api/worker), чтобы при `--scale api=N` миграция выполнялась ровно
+  # один раз, а не параллельно в каждой реплике.
+  migrate:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    command: alembic upgrade head
+    env_file:
+      - .env
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: "no"
+
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    env_file:
+      - .env
+    ports:
+      - "8000:8000"
+    volumes:
+      - moda_media_data:/app/media
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+
+  # Волна 3, п.C.1 техаудита от 2026-07-06: фоновая обработка задач (RQ),
+  # тот же образ, что и api, другая команда запуска — масштабируется
+  # независимо (`docker compose up --scale worker=N`), не блокирует
+  # HTTP-ответ создания заказа отправкой уведомлений.
+  worker:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    command: python -m app.worker
+    env_file:
+      - .env
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+
+  postgres:
+    image: postgres:16-alpine
+    env_file:
+      - .env
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+    ports:
+      - "5432:5432"
+    volumes:
+      - moda_postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    volumes:
+      - moda_redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+volumes:
+  moda_postgres_data:
+  moda_redis_data:
+  moda_media_data:

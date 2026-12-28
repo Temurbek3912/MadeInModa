@@ -1,0 +1,207 @@
+# =============================================================================
+# Made in Moda — единый docker-compose для всего проекта.
+#
+#   cp .env.example .env    # один раз, заполнить реальными значениями
+#   docker compose up -d --build
+#
+# Порядок запуска (Compose обрабатывает граф зависимостей сам, вручную
+# ничего запускать не нужно):
+#
+#   postgres, redis (healthy)
+#         ↓
+#   migrate — alembic upgrade head (выполняется один раз, завершается)
+#         ↓
+#   seed — создание владельца [+ демо-данные, если SEED_WITH_DEMO_DATA=true]
+#         ↓
+#   backend (healthy) ──┬── worker
+#         ↓             │  (фоновые задачи, не блокирует frontend)
+#   frontend            │
+#                        (worker не в цепочке frontend — не должен
+#                         задерживать доступность сайта)
+#
+# Это НЕ замена backend/docker-compose.yml — тот остаётся для случая
+# "backend в Docker, frontend отдельно через `npm run dev`" (см.
+# HOW-TO-RUN-LOCALLY.md). Этот файл — для запуска ВСЕГО одной командой.
+# =============================================================================
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    env_file:
+      - .env
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+    ports:
+      # 30.10.2026: только с самой этой машины. Раньше было "5432:5432" — на реальном
+      # сервере Docker открывает такой порт ВСЕМУ интернету (в обход firewall ufw), а
+      # пароль БД по умолчанию moda/moda. Backend и worker ходят в БД по имени сервиса
+      # внутри Docker-сети, им порт на хосте не нужен.
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - moda_postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+    networks: [madeinmoda_network]
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      # 30.10.2026: см. комментарий у postgres — у Redis здесь вообще нет пароля.
+      - "127.0.0.1:6379:6379"
+    volumes:
+      - moda_redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+    networks: [madeinmoda_network]
+
+  # Применяет миграции ровно один раз перед первым стартом backend/worker —
+  # см. подробное объяснение в backend/docker-compose.yml (тот же сервис,
+  # тот же принцип).
+  migrate:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    env_file:
+      - .env
+    command: alembic upgrade head
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: "no"
+    networks: [madeinmoda_network]
+
+  # Идемпотентный seed (см. app/db/seed.py — безопасно запускать повторно,
+  # проверка "уже существует" встроена в сам скрипт, не добавлялась здесь
+  # отдельно). SEED_WITH_DEMO_DATA=true в .env — добавить демо-каталог
+  # (для тестирования); по умолчанию создаётся только владелец.
+  seed:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    env_file:
+      - .env
+    # 24.08.2026: SEED_WITH_FEATURE_DEMO_DATA — заказы в разных статусах +
+    # скидки, для ручного тестирования фич 22-24.08 (см.
+    # docs/MANUAL-TESTING-GUIDE.md). Требует SEED_WITH_DEMO_DATA=true
+    # (нужны товары/категории) — если задан один без другого, флаг
+    # feature-demo молча не сработает (seed.py сам проверит и выведет
+    # понятное сообщение, а не упадёт).
+    command: >
+      sh -c 'ARGS="";
+      if [ "$$SEED_WITH_DEMO_DATA" = "true" ]; then ARGS="$$ARGS --with-demo-data"; fi;
+      if [ "$$SEED_WITH_FEATURE_DEMO_DATA" = "true" ]; then ARGS="$$ARGS --with-feature-demo-data"; fi;
+      python -m app.db.seed $$ARGS'
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    restart: "no"
+    networks: [madeinmoda_network]
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    env_file:
+      - .env
+    ports:
+      - "8000:8000"
+    volumes:
+      - moda_media_data:/app/media
+    depends_on:
+      seed:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "python -c \"import urllib.request; urllib.request.urlopen('http://localhost:8000/api/v1/health', timeout=3)\""]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    restart: unless-stopped
+    networks: [madeinmoda_network]
+
+  # 2026-08-02: раньше резервного копирования не было вообще (см.
+  # backend/scripts/backup_db.sh — там подробное объяснение). Использует
+  # тот же образ postgres:16-alpine (в нём уже есть pg_dump/gzip/find),
+  # отдельный образ/пакеты не нужны.
+  backup:
+    image: postgres:16-alpine
+    env_file:
+      - .env
+    volumes:
+      - moda_backups:/backups
+      - ./backend/scripts/backup_db.sh:/backup_db.sh:ro
+    entrypoint: ["/bin/sh", "/backup_db.sh"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: unless-stopped
+    networks: [madeinmoda_network]
+
+  worker:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    env_file:
+      - .env
+    command: python -m app.worker
+    depends_on:
+      seed:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+    networks: [madeinmoda_network]
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      args:
+        NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL}
+        NEXT_PUBLIC_REPO_MODE: ${NEXT_PUBLIC_REPO_MODE}
+        INTERNAL_API_URL: ${INTERNAL_API_URL}
+        NEXT_PUBLIC_GA_MEASUREMENT_ID: ${NEXT_PUBLIC_GA_MEASUREMENT_ID}
+        NEXT_PUBLIC_YANDEX_METRIKA_ID: ${NEXT_PUBLIC_YANDEX_METRIKA_ID}
+        NEXT_PUBLIC_WHATSAPP_PHONE: ${NEXT_PUBLIC_WHATSAPP_PHONE}
+        NEXT_PUBLIC_TELEGRAM_CONTACT_USERNAME: ${NEXT_PUBLIC_TELEGRAM_CONTACT_USERNAME}
+        NEXT_PUBLIC_GOOGLE_CLIENT_ID: ${NEXT_PUBLIC_GOOGLE_CLIENT_ID}
+    env_file:
+      # INTERNAL_API_URL для запросов на сервере УЖЕ ПОСЛЕ сборки (например,
+      # generateMetadata на каждый запрос) — в отличие от NEXT_PUBLIC_*,
+      # это обычная переменная, читается заново в рантайме, а не вшита в бандл.
+      - .env
+    ports:
+      - "3000:3000"
+    depends_on:
+      backend:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "node -e \"require('http').get('http://localhost:3000/', r => process.exit(r.statusCode < 500 ? 0 : 1)).on('error', () => process.exit(1))\""]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 15s
+    restart: unless-stopped
+    networks: [madeinmoda_network]
+
+networks:
+  madeinmoda_network:
+    driver: bridge
+
+volumes:
+  moda_postgres_data:
+  moda_redis_data:
+  moda_media_data:
+  moda_backups:

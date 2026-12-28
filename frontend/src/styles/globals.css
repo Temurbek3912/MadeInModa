@@ -1,0 +1,613 @@
+/* Шрифты (EB Garamond, Roboto) подключаются в app/layout.tsx из npm-пакетов @fontsource — не через @import с Google. */
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --font-sans:  'Roboto', 'Helvetica Neue', Arial, sans-serif;
+  --font-serif: 'EB Garamond', Georgia, serif;
+
+  /* Brand палette. --gray было #767676 до 04.09.2026: 4.35:1 на белом фоне —
+     чуть НИЖЕ порога WCAG AA 4.5:1 для обычного текста (используется как
+     второстепенный текст по всему сайту — остаток на складе, SKU, подписи
+     и т.п., не только в каталоге). Затемнено до #707070 (4.74:1 на белом,
+     4.54:1 на --gray-light карточках) — минимальный сдвиг, визуально почти
+     неотличим от прежнего, но реально проходит порог, а не «на глаз похоже
+     на серый». Тёмная тема не трогалась — её --gray (#888) уже проходит с
+     запасом (5.58:1) как на белом... то есть на --white=чёрном фоне тёмной темы.
+  */
+  --black:        #0A0A0A;
+  --white:        #FAFAFA;
+  --gray:         #707070;
+  --gray-light:   #F5F5F5;
+  --gray-border:  #E8E8E8;
+  --rose:         #C4647A;
+  --rose-light:   #F0D4DC;
+  --gold:         #B8964A;
+  --gold-light:   #F0E0B8;
+
+  /* 04.09.2026, аудит контраста (раздел 9 ТЗ, вне каталога): --rose текст
+     на --rose-light фоне даёт только 2.78:1 (нужно 4.5:1 для обычного
+     текста) — см. кнопка "В корзину" в состоянии ошибки выбора размера/цвета
+     на странице товара. Нужен ТЁМНЫЙ вариант rose именно для текста поверх
+     --rose-light — не путать с --rose (он для бордеров/иконок на белом/
+     чёрном фоне, там контраст другой, см. ниже). Намеренно НЕ переопределён
+     в .dark — сам --rose-light тоже не переопределён там (статичный акцент),
+     так что и текст на нём должен оставаться статичным, а не следовать за
+     --black (который в .dark становится почти белым и на светлом розовом
+     фоне стал бы нечитаемым, 1.33:1).
+  */
+  --rose-dark:    #7A3348;
+
+  /* 04.09.2026, тот же аудит: --rose (#C4647A) как ОБЫЧНЫЙ текст прямо на
+     фоне страницы (не на --rose-light) — ошибки валидации форм, суммы
+     скидок, уведомления о резерве товара — даёт 3.69:1 на светлом фоне
+     (нужно 4.5:1, проходит только порог для КРУПНОГО текста 3:1, а это
+     всё мелкий текст). На тёмном фоне сам --rose уже проходит (5.14:1) —
+     значит нужен just theme-aware вариант, а не статичный, как --rose-dark
+     выше (тот специально закреплён под светлый --rose-light бейдж и на
+     тёмном фоне провалился бы, см. его комментарий). Применять ТОЛЬКО к
+     функциональному тексту (ошибки/суммы/уведомления) — decorative
+     "eyebrow"-подписи бренда (--gold) на 05.09.2026 были намеренно НЕ
+     тронуты (стилистическое решение), но владелец в тот же день попросил
+     всё-таки исправить — см. --gold-text/--gold-fill ниже.
+  */
+  --rose-text:    #7A3348;
+
+  /* 05.09.2026, по прямой просьбе владельца (после того, как на аудите
+     05.09 было предложено оставить как стилистический выбор) — довести
+     --gold и белый-на-заливке бейджи до WCAG AA. Та же логика раздвоения
+     токенов, что и у rose выше:
+     --gold-text (theme-aware, как --rose-text) — для золотого текста/
+     иконок ПРЯМО НА ФОНЕ СТРАНИЦЫ (бренд-лейблы, "эйбрау"-подписи,
+     звёзды рейтинга, hover на ссылках). Светлая тема: #7D6329 (5.45:1 на
+     белом, 5.22:1 на --gray-light карточке — с запасом выше 4.5:1).
+     Тёмная тема: оригинальный #B8964A и так проходит (7.07:1 на чёрном),
+     менять не нужно, просто наследуется как было.
+     --gold-fill (статичный, как --rose-fill ниже) — для БЕЛОГО текста на
+     СПЛОШНОЙ золотой заливке (бейдж "Trending"). Оригинальный #B8964A с
+     белым текстом давал только 2.80:1. #7D6329 даёт 5.69:1. Значение
+     совпадает с --gold-text светлой темы не случайно — тот же оттенок
+     одинаково хорошо работает и как текст на светлом, и как тёмная
+     заливка под белый текст, но это два РАЗНЫХ по смыслу токена, не
+     переименовывай в один — тёмная тема должна остаться независимой.
+     НЕ тронуты (сознательно, не проблема с контрастом): тонкие декоративные
+     разделительные линии `bg-[var(--gold)] w-Npx h-px` рядом с лейблами —
+     чисто декоративный элемент, не несёт информации сам по себе, WCAG
+     1.4.11 на такие не распространяется; и золотая рамка уведомления на
+     чекауте (`border-[var(--gold)]`) — тоже декоративный акцент контейнера,
+     не критичная для восприятия граница.
+  */
+  --gold-text:    #7D6329;
+  --gold-fill:    #7D6329;
+
+  /* 05.09.2026, тот же запрос: белый текст на сплошной --rose заливке
+     (бейджи скидок на карточке/странице товара, счётчик в шапке, кнопка
+     "Добавлено ✓") давал 3.85:1 — не дотягивал до 4.5:1, хоть и ближе к
+     порогу, чем находки выше. #9C4058 с белым текстом даёт 6.39:1 —
+     заметно темнее исходного --rose, но остаётся в том же оттенке
+     (не путать с --rose-dark #7A3348 — тот ещё темнее и подобран под
+     ДРУГОЙ контекст, текст на --rose-light, см. выше; здесь взят более
+     светлый вариант специально, чтобы заливка не стала слишком тёмной/
+     бордовой на глаз). Статичный — не зависит от темы, т.к. ни --rose,
+     ни белый текст не меняются между темами в этом паттерне.
+  */
+  --rose-fill:    #9C4058;
+
+  /* 11.09.2026, найдено по жалобе владельца («слова не видны на светлом
+     фоне» + «тёмная тема — экран разделяется на 2 некрасиво»): --black/
+     --white — семантическая ИНВЕРТИРУЮЩАЯСЯ пара (задумана для текста и
+     фонов, которые должны стать противоположными в .dark — типичный кейс:
+     чёрный текст на белой странице становится белым текстом на чёрной).
+     Несколько мест в проекте ошибочно использовали var(--black) как фон
+     для панелей, которые по замыслу должны ВСЕГДА оставаться тёмными вне
+     зависимости от темы сайта (футер, бегущая строка в шапке, cookie-
+     баннер, плавающие кнопки контактов/плеера, акцентная тёмная секция
+     "Скидки" на главной, активные чипы фильтров в каталоге) — часто ещё и
+     в паре с ЛИТЕРАЛЬНЫМ text-white, который сам по себе не инвертируется.
+     Результат в тёмной теме: --black становится #FAFAFA (почти белый) —
+     а) сама панель "мигает" светлым посреди тёмной страницы (это и есть
+     жалоба "экран на 2 разделяется"), б) литеральный белый текст поверх
+     этого посветлевшего фона становится нечитаемым (жалоба "слова не
+     видны"). Для ВСЕГДА-тёмных поверхностей — новый статичный токен, по
+     аналогии с --rose-fill/--gold-fill выше: НЕ переопределяется в .dark,
+     всегда пара "тёмный фон + литеральный text-white", контраст гарантирован
+     в обеих темах. Не путать с --black — тот по-прежнему используется для
+     текста/иконок, которые ДОЛЖНЫ следовать за темой (напр. цвет линий
+     гамбургер-меню в шапке — там инверсия корректна и желательна).
+  */
+  --ink: #0A0A0A;
+
+  /* Layout */
+  --nav-height:   56px;
+  --max-width:    1440px;
+}
+
+/* ---------- Reset ---------- */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+html { scroll-behavior: smooth; font-size: 14px; }
+
+body {
+  font-family: var(--font-sans);
+  font-weight: 300;
+  background: var(--white);
+  color: var(--black);
+  -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+}
+
+/* ---------- Typography ---------- */
+h1, h2, h3, h4 { font-weight: 400; line-height: 1.1; }
+
+/* ---------- Scrollbar ---------- */
+::-webkit-scrollbar { width: 4px; height: 4px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: #ccc; border-radius: 2px; }
+::-webkit-scrollbar-thumb:hover { background: #999; }
+
+/* ---------- Selection ---------- */
+::selection { background: var(--rose-light); color: var(--black); }
+
+/*
+ * ---------- Нативный <select> (сортировка в каталоге) ----------
+ * 15.10.2026: жалоба владельца — в тёмной теме открытый список сортировки
+ * был белыми буквами на белом. Причина: у <select> задан только
+ * text-[var(--black)] (инвертируется в .dark в почти белый) без фона —
+ * всплывающий список опций рисует сам браузер со своим дефолтным (светлым)
+ * фоном. Фон у самого <select> теперь тоже задан явно (bg-[var(--white)] в
+ * CatalogView.tsx). Но background-color — НЕ наследуемое свойство, поэтому
+ * одного фона на <select> недостаточно для гарантии в обоих движках:
+ * Chromium красит popup по цвету <select>, но полагаться на это как на
+ * единственную защиту рискованно — явно красим и сами <option>.
+ */
+select option {
+  background-color: var(--white);
+  color: var(--black);
+}
+
+/*
+ * ---------- Поля ввода на iPhone/iPad (28.10.2026) ----------
+ * iOS Safari при касании поля, у которого шрифт МЕНЬШЕ 16px, сам приближает страницу, и
+ * назад она не отъезжает. Корень сайта 14px (`html { font-size: 14px }`), поэтому поля с
+ * `text-sm` — 12.25px, а сортировка в каталоге — 10.5px: на iPhone «прыгали» поиск, оформление
+ * заказа (11 полей), отслеживание заказа, вход в админку. Лечится размером шрифта 16px, а НЕ
+ * запретом масштабирования (`maximum-scale=1` отнимает у людей увеличение страницы).
+ * `@supports (-webkit-touch-callout: none)` понимает только WebKit на iOS/iPadOS — на
+ * Android и компьютере вид полей не меняется. `!important` нужен, потому что утилиты Tailwind
+ * (`text-sm`, `text-xs`) по специфичности сильнее селекторов `select`/`textarea`.
+ * Флажки, переключатели, ползунки, файлы и кнопки не масштабируются — их не трогаем.
+ */
+@supports (-webkit-touch-callout: none) {
+  input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='file']):not([type='submit']):not([type='button']):not([type='color']):not([type='hidden']),
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
+}
+
+/* ---------- Focus ---------- */
+:focus-visible { outline: 1.5px solid var(--black); outline-offset: 2px; }
+
+/* ---------- Utility classes ---------- */
+@layer utilities {
+  /* 2026-08-02: для свайпаемой горизонтальной полоски миниатюр на странице
+     товара (мобильная галерея) — скроллится, но без видимого скроллбара. */
+  .scrollbar-hide {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+  .scrollbar-hide::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+@layer components {
+
+  /* Zara-style uppercase label */
+  .label-xs {
+    @apply text-2xs font-medium tracking-widest uppercase;
+  }
+
+  /* Zara-style product price */
+  .price {
+    @apply text-sm font-normal tabular-nums;
+  }
+
+  /* Full-bleed section */
+  .section-full {
+    @apply w-full px-4 md:px-8 lg:px-12 xl:px-16;
+  }
+
+  /* Max-width wrapper */
+  .wrapper {
+    @apply max-w-screen-2xl mx-auto px-4 md:px-8 lg:px-12;
+  }
+
+  /* Primary button — black fill */
+  .btn-black {
+    @apply inline-flex items-center justify-center gap-2
+           bg-[var(--black)] text-[var(--white)]
+           px-8 py-3 text-xs font-medium tracking-widest uppercase
+           border border-[var(--black)]
+           transition-all duration-300
+           hover:bg-transparent hover:text-[var(--black)];
+  }
+
+  /* Outline button */
+  .btn-outline {
+    @apply inline-flex items-center justify-center gap-2
+           bg-transparent text-[var(--black)]
+           px-8 py-3 text-xs font-medium tracking-widest uppercase
+           border border-[var(--black)]
+           transition-all duration-300
+           hover:bg-[var(--black)] hover:text-[var(--white)];
+  }
+
+  /* Ghost button — no border */
+  .btn-ghost {
+    @apply inline-flex items-center gap-1
+           text-xs font-medium tracking-wider uppercase
+           underline underline-offset-4
+           transition-opacity duration-200 hover:opacity-60;
+  }
+
+  /* Input field */
+  .input-field {
+    @apply w-full border-b border-[var(--black)] bg-transparent
+           py-3 text-sm font-light
+           placeholder:text-[var(--gray)]
+           focus:outline-none focus:border-[var(--black)]
+           transition-colors duration-200;
+  }
+
+  /* Product card hover reveal */
+  .card-actions {
+    @apply absolute bottom-0 left-0 right-0
+           translate-y-full group-hover:translate-y-0
+           transition-transform duration-300 ease-out;
+  }
+
+  /* Aspect ratio helpers */
+  .aspect-portrait  { @apply aspect-[3/4]; }
+  .aspect-wide      { @apply aspect-[4/3]; }
+  /* aspect-square is already provided natively by Tailwind — no custom class needed */
+
+  /* Divider */
+  .divider { @apply w-full h-px bg-[var(--gray-border)]; }
+
+  /* Nav link */
+  .nav-link {
+    @apply text-xs font-medium tracking-widest uppercase
+           transition-opacity duration-200 hover:opacity-60;
+  }
+}
+
+/* ---------- Dark mode ---------- */
+.dark {
+  --black:       #FAFAFA;
+  --white:       #0A0A0A;
+  --gray:        #888;
+  --gray-light:  #1A1A1A;
+  --gray-border: #2A2A2A;
+  /* --rose-text (см. :root) на тёмном фоне уже проходит в исходном оттенке
+     --rose — просто используем его, отдельного затемнения не нужно. */
+  --rose-text:   #C4647A;
+  /* Аналогично --gold-text — оригинальный --gold и так проходит на тёмном
+     фоне (7.07:1), отдельного затемнения не нужно. --gold-fill НЕ
+     переопределён здесь намеренно — это статичная заливка с белым
+     текстом, не зависит от темы (см. комментарий в :root). */
+  --gold-text:   #B8964A;
+}
+
+/* ---------- Animations ---------- */
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(20px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+@keyframes ticker {
+  0%   { transform: translateX(0); }
+  100% { transform: translateX(-50%); }
+}
+@keyframes shimmer {
+  0%   { background-position: -200% 0; }
+  100% { background-position:  200% 0; }
+}
+
+/* 2026-08-11, фаза "сезоны" (B2): падающие частицы (снег/листья/лепестки)
+   и летний "дрейф" (искры вверх) — SeasonalDecor.tsx.
+
+   2026-10-11: добавлено покачивание (--sway) и направление вращения
+   (--rot-dir) — раньше частица летела по прямой диагонали, теперь
+   "виляет" на нескольких промежуточных кадрах, как реальный снег/лист на
+   ветру, не просто съезжает по линии. --particle-opacity теперь ещё и
+   носитель глубины слоя (см. LAYER_CONFIG в SeasonalDecor.tsx — задний
+   слой передаёт сюда меньшее значение, передний — большее), сам слой
+   "размыт" через filter: blur() на слое-контейнере (.seasonal-layer),
+   не на каждой частице — дешевле по рендеру. */
+@keyframes seasonal-fall {
+  0%   { transform: translateY(-10vh) translateX(0) rotate(0deg); opacity: 0; }
+  8%   { opacity: var(--particle-opacity, 0.85); }
+  22%  { transform: translateY(14vh) translateX(calc(var(--sway, 18px) * 0.5)) rotate(calc(90deg * var(--rot-dir, 1))); }
+  48%  { transform: translateY(46vh) translateX(calc(var(--sway, 18px) * -0.7)) rotate(calc(190deg * var(--rot-dir, 1))); }
+  74%  { transform: translateY(78vh) translateX(calc(var(--sway, 18px) * 0.9)) rotate(calc(290deg * var(--rot-dir, 1))); }
+  92%  { opacity: var(--particle-opacity, 0.85); }
+  100% { transform: translateY(108vh) translateX(calc(var(--sway, 18px) * -0.4)) rotate(calc(380deg * var(--rot-dir, 1))); opacity: 0; }
+}
+@keyframes seasonal-drift {
+  0%   { transform: translateY(8vh) translateX(0) scale(0.85); opacity: 0; }
+  15%  { opacity: var(--particle-opacity, 0.55); }
+  38%  { transform: translateY(-18vh) translateX(calc(var(--sway, 16px) * 0.6)) scale(0.95); }
+  65%  { transform: translateY(-60vh) translateX(calc(var(--sway, 16px) * -0.5)) scale(1.05); }
+  85%  { opacity: var(--particle-opacity, 0.55); }
+  100% { transform: translateY(-96vh) translateX(calc(var(--sway, 16px) * 0.3)) scale(0.85); opacity: 0; }
+}
+/* Мерцающие точки (не падают) — блики/гирлянда, независимый слой атмосферы. */
+@keyframes seasonal-twinkle {
+  0%, 100% { opacity: 0; transform: scale(0.5); }
+  50%      { opacity: 1; transform: scale(1); }
+}
+/* Едва заметная "дыхательная" пульсация углового свечения (.has-glow::after). */
+@keyframes seasonal-glow-pulse {
+  0%, 100% { opacity: 0.6; }
+  50%      { opacity: 1; }
+}
+.seasonal-decor {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none; /* никогда не должен перехватывать клики/тапы по сайту под собой */
+  z-index: 20; /* ниже Header/CartDrawer (z-50) — декор не перекрывает интерфейс */
+  transition: opacity 0.8s ease;
+}
+/* 29.10.2026: ниже первого экрана слой частиц/свечения приглушается — внимание на товарах.
+   Атрибут ставит SeasonalDecor.tsx при прокрутке дальше ~85% высоты окна. */
+.seasonal-decor[data-below-hero] { opacity: 0.38; }
+/* Угловое свечение в тон активной темы — через псевдоэлементы контейнера,
+   ноль дополнительных DOM-узлов. Цвета задаются инлайново на .seasonal-decor
+   через --decor-glow-a/--decor-glow-b (SeasonalDecor.tsx), поэтому здесь
+   только геометрия/анимация. Естественный порядок (::before раньше ::after
+   в стопке рисования) кладёт их под частицы без явного z-index. */
+.seasonal-decor.has-glow::before,
+.seasonal-decor.has-glow::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+.seasonal-decor.has-glow::before {
+  /* Явный радиус (а не farthest-corner по умолчанию) — иначе "42%" растягивается
+     на всю диагональ экрана и свечение почти не видно. 60vmax держит пятно
+     в пределах верхнего угла на любом разрешении. */
+  background: radial-gradient(circle 34vmax at 2% -6%, var(--decor-glow-a, transparent) 0%, transparent 62%);
+}
+.seasonal-decor.has-glow::after {
+  background: radial-gradient(circle 34vmax at 98% -6%, var(--decor-glow-b, transparent) 0%, transparent 62%);
+  animation: seasonal-glow-pulse 9s ease-in-out infinite;
+}
+.seasonal-layer { position: absolute; inset: 0; }
+.seasonal-particle { position: absolute; top: -8vh; will-change: transform, opacity; }
+.seasonal-twinkle-layer { position: absolute; inset: 0; }
+.seasonal-twinkle {
+  position: absolute;
+  width: var(--tw-size, 3px);
+  height: var(--tw-size, 3px);
+  border-radius: 50%;
+  background: var(--tw-color, #fff);
+  box-shadow: 0 0 6px 1px var(--tw-color, #fff);
+  animation-name: seasonal-twinkle;
+  animation-timing-function: ease-in-out;
+  animation-iteration-count: infinite;
+  will-change: transform, opacity;
+}
+/* Вкладка в фоне — не жжём батарею (visibilitychange в SeasonalDecor.tsx). */
+.seasonal-decor.is-paused .seasonal-particle,
+.seasonal-decor.is-paused .seasonal-twinkle {
+  animation-play-state: paused;
+}
+.seasonal-decor.is-paused.has-glow::after { animation-play-state: paused; }
+@media (prefers-reduced-motion: reduce) {
+  .seasonal-particle,
+  .seasonal-twinkle { animation: none !important; opacity: 0 !important; }
+  .seasonal-decor.has-glow::after { animation: none !important; } /* ::before остаётся — статичная подсветка без пульсации не является "motion" */
+}
+
+/* ═══════════════════════════════════════════════════════════════════════
+   25.10.2026 — НАБОРЫ ДЕКОРА (ёлка, олени, снеговик, шапка Санты и т.д.).
+   components/theme/decor/*, lib/decor/kits.ts. Это ВТОРОЙ слой оформления —
+   поверх падающих частиц (.seasonal-decor выше), а не вместо них.
+
+   Размеры предметов задаются в cqw — процентах ширины СЦЕНЫ (container query
+   units), поэтому одна и та же композиция сама масштабируется от телефона до
+   широкого монитора и в мини-превью админки — без единого media-запроса на
+   каждый предмет. Анимации — только transform/opacity (GPU), без filter.
+   ═══════════════════════════════════════════════════════════════════════ */
+.da-scene { position: relative; width: 100%; container-type: inline-size; pointer-events: none; --ds: .5; }
+/* 28.10.2026, по просьбе владельца: «элементы декора слишком большие, надо чисто мелкими, чтобы
+   основное внимание было на товарах». `--ds` — ОБЩИЙ множитель размера всей сцены (предметы,
+   «пол», высота полосы, звенья гирлянды героя). Композиции наборов (kits.ts) не менялись —
+   положения и пропорции прежние, всё просто мельче. Хочешь крупнее/мельче — меняй только
+   `--ds` здесь (компьютер) и в мобильном блоке ниже; в px/cqw в kits.ts лезть не нужно. */
+/* 27.10.2026: единицы `cqw` знают Safari/iOS 16+ и Chrome 105+. В более старом браузере все
+   размеры предметов стали бы недействительными и сцены выглядели бы поломанными, поэтому там
+   декор первого экрана и подвала просто не показывается (сайт выглядит как «Оригинал»);
+   гирлянда в шапке и убор на логотипе в px/em и работают везде. */
+@supports not (width: 1cqw) { .da-scene { display: none; } }
+.da-stage { position: relative; width: 100%; height: calc(var(--sh, 10) * 1cqw * var(--ds)); }
+.da-item {
+  position: absolute;
+  left: calc(var(--x) * 1%);
+  bottom: calc((var(--base, 0) + var(--y, 0)) * 1cqw * var(--ds));
+  width: calc(var(--w) * 1cqw * var(--ds));
+  z-index: var(--z, 2);
+  transform: translateX(-50%);
+  line-height: 0;
+}
+.da-item > svg { display: block; width: 100%; height: auto; overflow: visible; }
+.da-item.is-flip > svg { transform: scaleX(-1); }
+.da-hero { position: absolute; inset: 0; z-index: 2; overflow: hidden; }
+.da-hero-stage { position: absolute; left: 0; right: 0; bottom: 0; }
+.da-sky { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
+/* Гирлянда по верху первого экрана: звенья по 340px (на телефоне 230px) подряд на всю ширину. */
+.da-top { position: absolute; top: 0; left: 0; right: 0; overflow: hidden; z-index: 3; line-height: 0; }
+.da-top-row { display: flex; width: max-content; }
+.da-top-row > svg { flex: 0 0 auto; width: calc(340px * var(--ds)); height: auto; display: block; overflow: visible; }
+@media (max-width: 767px) { .da-scene:not(.da-pv) .da-top-row > svg { width: calc(230px * var(--ds)); } }
+.da-item.from-top { bottom: auto; top: calc(var(--top, 0) * 1cqw); }
+.da-footer { margin-top: 0; }
+/* 27.10.2026: крайние предметы полосы над подвалом на телефоне выступали за правый край
+   экрана (до 8px: зима, Новый год, 8 Марта, весна, осень — замер: scrollWidth 398 при ширине 390).
+   `body { overflow-x: hidden }` в Chromium это прячет, но в iOS Safari лишняя ширина
+   даёт горизонтальный «люфт» страницы. `clip` по X обрезает именно боковой вылет и не
+   трогает вертикаль — ёлка/колпак Нового года по-прежнему поднимаются выше полосы. */
+@supports (overflow-x: clip) { .da-footer { overflow-x: clip; } }
+.da-ground { position: absolute; left: 0; right: 0; bottom: 0; width: 100%; height: calc(var(--gh, 8) * 1cqw * var(--ds)); z-index: 1; }
+.da-ground > svg { display: block; width: 100%; height: 100%; }
+/* Телефон. `.da-pv` — превью в админке: там всегда «компьютерная» раскладка,
+   сколько бы ни было окно браузера (превью — это 1440px, уменьшенные трансформом). */
+@media (max-width: 767px) {
+  .da-scene:not(.da-pv) { --ds: .55; }
+  .da-scene:not(.da-pv) .da-stage { height: calc(var(--shm, var(--sh, 10)) * 1cqw * var(--ds)); }
+  .da-scene:not(.da-pv) .da-item { width: calc(var(--wm, 0) * 1cqw * var(--ds)); bottom: calc((var(--basem, var(--base, 0)) + var(--y, 0)) * 1cqw * var(--ds)); }
+  .da-scene:not(.da-pv) .da-item.no-m { display: none; }
+  .da-scene:not(.da-pv) .da-item.from-top { bottom: auto; top: calc(var(--topm, var(--top, 0)) * 1cqw); }
+  .da-scene:not(.da-pv) .da-ground { height: calc(var(--ghm, var(--gh, 8)) * 1cqw * var(--ds)); }
+}
+
+/* Покачивание/колыхание — на самом рисунке, ось внизу (деревья, цветы). */
+.da-g { transform-box: fill-box; }
+.da-sway   { transform-origin: 50% 100%; animation: da-sway 7s ease-in-out infinite; }
+.da-sway-s { transform-origin: 50% 100%; animation: da-sway 5s ease-in-out infinite; }
+.da-swing  { transform-origin: 50% 0%;   animation: da-swing 4.6s ease-in-out infinite; }
+.da-swing-s{ transform-origin: 50% 0%;   animation: da-swing 3.4s ease-in-out infinite; }
+.da-bob    { animation: da-bob 5.5s ease-in-out infinite; }
+.da-twinkle{ animation: da-twinkle 2.6s ease-in-out infinite; }
+.da-twinkle-s{ animation: da-twinkle 1.9s ease-in-out infinite; }
+.da-pulse  { transform-origin: 50% 50%; animation: da-pulse 3.2s ease-in-out infinite; }
+.da-spin   { transform-origin: 50% 50%; animation: da-spin 80s linear infinite; }
+.da-wave   { transform-origin: 0% 50%;  animation: da-wave 3.2s ease-in-out infinite; }
+.da-flap   { transform-origin: 100% 50%; animation: da-flap .9s ease-in-out infinite; }
+.da-flap-r { transform-origin: 0% 50%;  animation: da-flap-r .9s ease-in-out infinite; }
+.da-steam  { animation: da-steam 4.2s ease-in infinite; }
+.da-nod    { transform-origin: 20% 90%; animation: da-nod 6s ease-in-out infinite; }
+.da-tail   { transform-origin: 0% 50%;  animation: da-tail 2.8s ease-in-out infinite; }
+.da-burst  { transform-origin: 50% 50%; animation: da-burst 4.4s ease-out infinite; }
+.da-float  { animation: da-float 14s ease-in-out infinite; }
+
+@keyframes da-sway   { 0%,100% { transform: rotate(-1.4deg); } 50% { transform: rotate(1.4deg); } }
+@keyframes da-swing  { 0%,100% { transform: rotate(-5deg); }   50% { transform: rotate(5deg); } }
+@keyframes da-bob    { 0%,100% { transform: translateY(0); }   50% { transform: translateY(-1.6cqw); } }
+@keyframes da-twinkle{ 0%,100% { opacity: .35; } 50% { opacity: 1; } }
+@keyframes da-pulse  { 0%,100% { transform: scale(.94); opacity: .75; } 50% { transform: scale(1.06); opacity: 1; } }
+@keyframes da-spin   { to { transform: rotate(360deg); } }
+@keyframes da-wave   { 0%,100% { transform: skewY(-3deg) scaleX(1); } 50% { transform: skewY(3deg) scaleX(.97); } }
+@keyframes da-flap   { 0%,100% { transform: scaleX(1); } 50% { transform: scaleX(.35); } }
+@keyframes da-flap-r { 0%,100% { transform: scaleX(1); } 50% { transform: scaleX(.35); } }
+@keyframes da-steam  { 0% { transform: translateY(6px) scale(.8); opacity: 0; } 25% { opacity: .75; } 100% { transform: translateY(-34px) scale(1.5); opacity: 0; } }
+@keyframes da-nod    { 0%,100% { transform: rotate(0deg); } 40% { transform: rotate(4deg); } 70% { transform: rotate(-2deg); } }
+@keyframes da-tail   { 0%,100% { transform: rotate(-8deg); } 50% { transform: rotate(10deg); } }
+@keyframes da-burst  { 0% { transform: scale(.2); opacity: 0; } 12% { opacity: 1; } 70% { transform: scale(1); opacity: .9; } 100% { transform: scale(1.12); opacity: 0; } }
+@keyframes da-float  { 0%,100% { transform: translate(0,0); } 25% { transform: translate(3cqw,-1.4cqw); } 50% { transform: translate(6cqw,.4cqw); } 75% { transform: translate(2.4cqw,-2cqw); } }
+
+/* Вкладка в фоне — анимации на паузу (атрибут ставит DecorProvider). */
+:root[data-decor-paused] .da-g,
+:root[data-decor-paused] .da-item,
+:root[data-decor-paused] .da-garland * { animation-play-state: paused !important; }
+/* Сцена первого экрана / подвала вне видимой области — анимации сняты (атрибут
+   ставит useOffscreenPause). Анимации SVG считаются в главном потоке, и без
+   этого на слабых телефонах они крутятся впустую. Вернулись в кадр — атрибут
+   уходит, анимации стартуют заново (у каждой свой отрицательный delay — фазы
+   сохраняются, глазом не заметно).
+   ВАЖНО: именно `animation: none`, а НЕ `animation-play-state: paused` — замер
+   показал, что paused хуже: Chromium при paused-анимациях героя пересчитывает
+   стили и раскладку на КАЖДОМ кадре (60/с вместо 21/с) и на «Осени» нагрузка
+   выросла 36% → 57%, а `none` снижает до 27% (Новый год: 79% → 33%). */
+.da-scene[data-da-off],
+.da-scene[data-da-off] * { animation: none !important; }
+/* День Памяти и «prefers-reduced-motion»: полная тишина, картинка остаётся. */
+.da-still *, .da-still { animation: none !important; }
+@media (prefers-reduced-motion: reduce) {
+  .da-g, .da-item, .da-garland * { animation: none !important; }
+}
+
+/* Нижний край шапки: гирлянда ВНУТРИ шапки (14px у самой нижней кромки) — ни на
+   текст меню, ни на подпись под логотипом, ни на страницу под шапкой не налезает.
+   Звенья по 120px подряд: нить непрерывна, лишнее обрезается overflow. */
+.da-garland { position: absolute; left: 0; right: 0; bottom: 0; height: 14px; overflow: hidden; pointer-events: none; z-index: 1; line-height: 0; }
+.da-garland-row { display: flex; width: max-content; }
+.da-garland-row > svg { flex: 0 0 120px; width: 120px; height: 14px; display: block; }
+.da-logo-acc { position: absolute; pointer-events: none; line-height: 0; z-index: 2; }
+
+/* Логотип (06.11.2026): картинки из public/brand/, см. components/ui/Logo.tsx. `auto` рисует два файла
+   (для светлой и тёмной темы), показывается один — по классу `.dark` на <html>. */
+.logo-img { display: block; height: auto; max-width: none; user-select: none; -webkit-user-drag: none; }
+.logo-on-dark { display: none; }
+.dark .logo-on-light { display: none; }
+.dark .logo-on-dark { display: block; }
+
+/* Логотип в шапке. Раньше (27.10.2026) здесь был текст «MADE IN MODA»; теперь слово-картинка шириной 8.686em
+   (пропорции файла 332:85 → высота ≈ 2.22em). `font-size` ссылки — это МАСШТАБ: при 14px слово 122×31px.
+   Шапка 49px (h-14 при корне 14px), нижние 14px занимает гирлянда (`.da-garland`), поэтому логотип стоит на 3px от верха
+   и кончается на 34px — на гирлянду не налезает (при 17.5px/39px буквы заходили на неё на 6px, замер 06.11).
+   Справа от центра 4 значка: чтобы слово не пересекалось с переключателем темы, его ширина ≤ 100vw − 232px
+   (то же ограничение, что было у текста; замер 27.10), поэтому до ~354px размер плавно уменьшается по формуле
+   (ширина экрана − 232px) / 8.686, не меньше 12px (слово 104px).
+   Убор на логотипе (`.da-logo-acc`) задан в em (числа в SPECS — для 17.5px) и масштабируется вместе с этим размером. */
+.logo-link { font-size: clamp(12px, calc((100vw - 232px) / 8.686), 14px); }
+.logo-link .logo-img { width: 8.686em; }
+
+/* Первый экран главной в режиме «логотип» (07.11.2026), см. HeroSection.tsx и src/lib/hero-config.json: логотип —
+   сама «фотография». Светлая тема — фон цвета исходной картинки владельца (#EEF2F3) с мягким светом в центре;
+   тёмная — почти чёрный (#0A0A0A = `--ink`, не `--black`/`--white`: те в тёмной теме инвертируются) с чуть тёплым
+   пятном света. Картинка логотипа — тот же `<img>`, что в шапке (`Logo.tsx`, `background="auto"`).
+   Размер: ширина до 62 % экрана (не больше 860px), высота не больше ≈48 % высоты окна — иначе на телефоне вбок логотип
+   не поместился бы. Стоит по центру секции, чуть ниже середины (`padding-top`): сверху гирлянда, по краям «пол» диорамы. */
+.hero-brand { background: radial-gradient(ellipse 72% 62% at 50% 46%, #FFFFFF 0%, #EEF2F3 58%, #E1E8EB 100%); }
+.dark .hero-brand { background: radial-gradient(ellipse 72% 62% at 50% 46%, #26181F 0%, #130D11 55%, #0A0A0A 100%); }
+.hero-brand-logo-wrap { position: absolute; inset: 0; z-index: 30; display: flex; align-items: center; justify-content: center; padding-top: 2%; pointer-events: none; }
+.hero-brand-logo { width: min(clamp(300px, 70vw, 860px), 100svh); }
+
+/* Skeleton loader */
+.skeleton {
+  background: linear-gradient(90deg, #f0f0f0 25%, #e8e8e8 50%, #f0f0f0 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.4s ease-in-out infinite;
+}
+
+/* Ticker tape */
+.ticker-wrap { overflow: hidden; white-space: nowrap; }
+/* 30.10.2026: 60s, а не 30s. Лента сдвигается на свою половину; после замены текстов половина стала
+   ≈2900px вместо ≈1470px (фразы короче, зато «пачка» повторена ×3, чтобы хватало на широкий монитор).
+   30s дало бы скорость ≈96px/с вместо прежних ≈49px/с — вдвое быстрее, читать неудобно. */
+.ticker-inner { display: inline-flex; animation: ticker 60s linear infinite; }
+.ticker-inner:hover { animation-play-state: paused; }
+
+/* Image zoom on hover */
+.img-zoom { @apply overflow-hidden; }
+.img-zoom img { @apply transition-transform duration-700 ease-out; }
+.img-zoom:hover img { @apply scale-105; }
+
+/* Stagger children animation */
+.stagger-children > * {
+  opacity: 0;
+  animation: fadeUp 0.5s cubic-bezier(0.25, 0.1, 0.25, 1) forwards;
+}
+.stagger-children > *:nth-child(1) { animation-delay: 0s; }
+.stagger-children > *:nth-child(2) { animation-delay: 0.08s; }
+.stagger-children > *:nth-child(3) { animation-delay: 0.16s; }
+.stagger-children > *:nth-child(4) { animation-delay: 0.24s; }
+.stagger-children > *:nth-child(5) { animation-delay: 0.32s; }
+.stagger-children > *:nth-child(6) { animation-delay: 0.40s; }
+.stagger-children > *:nth-child(7) { animation-delay: 0.48s; }
+.stagger-children > *:nth-child(8) { animation-delay: 0.56s; }
+
+/* Line clamp utility */
+.line-clamp-2 {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}

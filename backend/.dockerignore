@@ -1,0 +1,32 @@
+# 2026-07-31: не существовал вообще — весь контекст сборки (включая .venv,
+# .git, кэши) отправлялся в Docker daemon при каждом `docker build`,
+# раздувая контекст и инвалидируя кэш слоёв чаще, чем нужно. Важнее
+# размера: без этого файла .env (реальные секреты) мог случайно попасть
+# в образ, если когда-нибудь окажется в контексте сборки.
+
+.venv/
+venv/
+.venv-prod-only/
+__pycache__/
+*.pyc
+.mypy_cache/
+.ruff_cache/
+.pytest_cache/
+.git/
+.gitignore
+
+# Секреты — никогда не должны попадать в слой образа
+.env
+.env.*
+!.env.example
+
+# Тесты и dev-инструменты не нужны в образе (production ставит только
+# requirements.txt, не requirements-dev.txt — см. requirements.txt)
+tests/
+.github/
+
+# IDE / ОС
+.vscode/
+.idea/
+*.swp
+.DS_Store

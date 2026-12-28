@@ -1,0 +1,48 @@
+# --- Web framework ---
+# 2026-07-31: было закреплено >=0.118,<0.119 из-за ложного
+# UnsupportedFieldAttributeWarning на Pydantic 2.13 + alias_generator в
+# версиях 0.115.x — сейчас неактуально, любая версия в диапазоне ниже уже
+# содержит фикс. Поднято до >=0.135, т.к. именно с этой версии FastAPI
+# сам сняло верхнюю границу на starlette (`starlette>=0.46.0`, без `<`) —
+# только так можно поставить starlette>=1.3.1 и закрыть 8 известных CVE
+# (pip-audit), не трогая при этом старый диапазон 0.118–0.134, где
+# starlette<1.0.0 жёстко и патч физически недоступен.
+fastapi>=0.135,<0.142
+uvicorn[standard]>=0.32,<0.33
+python-multipart>=0.0.18,<0.1  # multipart/form-data — нужен для загрузки изображений
+# 2026-07-31: транзитивная зависимость fastapi; закреплено явно и по нижней
+# границе — pip-audit нашёл 8 CVE в 0.48.0 (которую иначе резолвит pip),
+# все закрыты только начиная с 1.3.1.
+starlette>=1.3.1,<2.0
+
+# --- Validation / settings ---
+pydantic>=2.9,<3.0
+pydantic-settings>=2.6,<3.0
+
+# --- Database ---
+sqlalchemy>=2.0.36,<2.1
+asyncpg>=0.30,<0.31
+alembic>=1.14,<1.15
+
+# --- Cache / shared state (Redis — refresh-токены, revoke, будущие фоновые задачи) ---
+redis>=5.2,<6.0
+slowapi>=0.1.9,<0.2
+sentry-sdk[fastapi]>=2.0,<3.0
+boto3>=1.34,<2.0
+pyotp>=2.9,<3.0
+rq>=2.0,<3.0
+httpx>=0.27,<0.28  # уведомление о заказе в Telegram (app/tasks/notifications.py) — раньше только в dev (тесты)
+google-auth>=2.30,<3.0  # проверка Google ID-токена при входе покупателя (customer_auth_service.py)
+# 2026-07-31: google.auth.transport.requests (используется в google_auth.py) импортирует
+# requests напрямую при загрузке модуля — без явного requests в requirements.txt backend
+# падал при старте в реальной production-сборке (requirements-dev.txt его туда не тянет,
+# там requests был только транзитивно через moto/responses/pip_audit — dev-инструменты,
+# которых в проде нет). Раньше это маскировалось тем, что тесты всегда ставили оба файла вместе.
+requests>=2.32,<3.0
+
+# --- Безопасность ---
+argon2-cffi>=23.1,<24.0
+pyjwt>=2.10,<3.0
+
+# --- Изображения (resize/recompress на сервере — см. app/services/image_upload_service.py) ---
+pillow>=13.0,<14.0  # 07.11.2026: у 12.x (до 12.3.0 включительно) pip-audit находит 39 уязвимостей, исправление — в 13.0.0 (ранее: волна 3, п.B.3 — <12.2 тоже с CVE)

@@ -1,0 +1,31 @@
+# 2026-07-31: не существовал вообще. Без него `COPY . .` в Dockerfile
+# отправлял node_modules (сотни МБ) и .next в контекст сборки, а главное —
+# .env.local с реальными значениями мог попасть в собранный образ, если
+# он лежит в директории на момент сборки.
+
+node_modules/
+.next/
+out/
+
+.git/
+.gitignore
+
+# Секреты — фактические значения передаются через --build-arg (см. Dockerfile),
+# .env.local никогда не должен попадать в образ
+.env
+.env.local
+.env*.local
+!.env.local.example
+
+# Тесты/отчёты e2e не нужны в образе
+e2e/
+playwright-report/
+test-results/
+
+# IDE / ОС
+.vscode/
+.idea/
+*.swp
+.DS_Store
+
+npm-debug.log*

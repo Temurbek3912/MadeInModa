@@ -1,0 +1,48 @@
+[project]
+name = "made-in-moda-backend"
+version = "0.1.0"
+description = "Production backend for Made in Moda — FastAPI + PostgreSQL + JWT + RBAC"
+requires-python = ">=3.12"
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM"]
+ignore = ["B008"]  # FastAPI Depends() в значениях по умолчанию — ожидаемый паттерн
+
+[tool.black]
+line-length = 100
+target-version = ["py312"]
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+plugins = ["pydantic.mypy"]
+exclude = ["alembic/", "tests/"]
+
+[[tool.mypy.overrides]]
+# boto3 не поставляет type stubs/py.typed (волна 2, п.2.2 техаудита) —
+# полноценные стабы (boto3-stubs) избыточны ради одного клиента ("s3").
+module = "boto3.*"
+ignore_missing_imports = true
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+# 29.10.2026: pytest-asyncio 1.x предупреждает (а `filterwarnings = error::UserWarning` превращает это в
+# падение ВСЕГО запуска), если область цикла событий для фикстур не задана. Задаём явно, как и было по смыслу.
+asyncio_default_fixture_loop_scope = "function"
+testpaths = ["tests"]
+filterwarnings = ["error::UserWarning"]
+
+[tool.coverage.run]
+source = ["app"]
+omit = ["app/db/seed.py"]
+
+[tool.coverage.report]
+# Волна 3, п.B.3 техаудита от 2026-07-06: порог осознанно не задан (fail_under) —
+# 127 тестов уже покрывают бизнес-логику предметно, но у coverage% нет
+# самостоятельной ценности без разбора, ЧТО именно не покрыто (см. README).
+skip_covered = false
+show_missing = true

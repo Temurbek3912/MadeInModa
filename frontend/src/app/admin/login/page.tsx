@@ -1,0 +1,112 @@
+'use client'
+import { useEffect, useState } from 'react'
+import { useRouter } from 'next/navigation'
+import Link from 'next/link'
+import { useAuth } from '@/hooks/useAuth'
+import { peekSessionExpired } from '@/lib/sessionEvents'
+import TotpChallengeForm from '@/components/admin/TotpChallengeForm'
+import Logo from '@/components/ui/Logo'
+
+export default function EmployeeLoginPage() {
+  const router = useRouter()
+  const { loginAsEmployee, verifyTotp } = useAuth()
+
+  // 23.10.2026: см. комментарий в owner-login/page.tsx.
+  const [expired, setExpired] = useState(false)
+  useEffect(() => setExpired(peekSessionExpired() !== null), [])
+
+  const [form, setForm] = useState({ login: '', password: '' })
+  const [error, setError] = useState('')
+  const [loading, setLoading] = useState(false)
+  const [mfaToken, setMfaToken] = useState<string | null>(null)
+
+  async function handleSubmit(e: React.FormEvent) {
+    e.preventDefault()
+    setError('')
+    setLoading(true)
+    const result = await loginAsEmployee(form.login.trim(), form.password)
+    setLoading(false)
+    if (result.ok) {
+      router.push('/admin')
+    } else if (result.mfaToken) {
+      setMfaToken(result.mfaToken)
+    } else {
+      setError(result.reason || 'Не удалось войти')
+    }
+  }
+
+  return (
+    <div className="min-h-screen bg-[#0A0A0A] flex items-center justify-center px-4">
+      <div className="w-full max-w-sm">
+
+        <div className="text-center mb-10">
+          {/* 06.11.2026: настоящий логотип на тёмной странице входа */}
+          <Logo variant="lockup" background="dark" className="w-[210px] mx-auto mb-3" />
+          <p className="text-2xs text-[#B8964A] tracking-[0.3em] uppercase">Вход для сотрудников</p>
+        </div>
+
+        {mfaToken ? (
+          <TotpChallengeForm
+            onVerify={(code) => verifyTotp(mfaToken, code)}
+            onSuccess={() => router.push('/admin')}
+            onBack={() => setMfaToken(null)}
+          />
+        ) : (
+        <form onSubmit={handleSubmit} className="bg-white p-8 space-y-5">
+          <div>
+            <label className="block text-2xs font-medium tracking-wider uppercase mb-2 text-[#0A0A0A]">Логин</label>
+            <input
+              type="text"
+              autoFocus
+              value={form.login}
+              onChange={e => setForm(p => ({ ...p, login: e.target.value }))}
+              placeholder="dilnoza.admin"
+              className="input-field"
+              autoComplete="username"
+            />
+          </div>
+          <div>
+            <label className="block text-2xs font-medium tracking-wider uppercase mb-2 text-[#0A0A0A]">Пароль</label>
+            <input
+              type="password"
+              value={form.password}
+              onChange={e => setForm(p => ({ ...p, password: e.target.value }))}
+              placeholder="••••••••"
+              className="input-field"
+              autoComplete="current-password"
+            />
+          </div>
+
+          {expired && !error && (
+            <p role="status" className="text-2xs text-[#5A4A1E] bg-[#FBF5E6] px-3 py-2.5 border border-[#E6D5A8]">
+              Сессия истекла — войдите заново.
+            </p>
+          )}
+
+          {error && (
+            <p className="text-2xs text-red-600 bg-red-50 px-3 py-2.5 border border-red-200">{error}</p>
+          )}
+
+          <button
+            type="submit"
+            disabled={loading || !form.login || !form.password}
+            className="btn-black w-full py-3.5 disabled:opacity-40"
+          >
+            {loading ? 'Проверяем...' : 'Войти'}
+          </button>
+
+          <p className="text-2xs text-[#767676] text-center pt-2">
+            Логин и пароль выдаёт владелец магазина.<br />Если вы их не получили — обратитесь к владельцу.
+          </p>
+        </form>
+        )}
+
+        <div className="text-center mt-6">
+          <Link href="/admin/owner-login" className="text-2xs text-white/40 hover:text-white/70 transition-colors underline underline-offset-2">
+            Я владелец → вход для владельца
+          </Link>
+        </div>
+      </div>
+    </div>
+  )
+}

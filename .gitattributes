@@ -1,0 +1,25 @@
+# 08.09.2026: без этого файла Git на Windows с core.autocrlf=true молча
+# превращает LF в CRLF при checkout. Для большинства файлов это незаметно,
+# но shell-скрипты (backend/scripts/*.sh) и entrypoint-команды, которые
+# выполняются ВНУТРИ Linux-контейнеров, при CRLF ломаются — интерпретатор
+# видит лишний \r в конце каждой строки и падает с непонятной ошибкой,
+# не похожей на "проблема с окончаниями строк". Принудительно фиксируем
+# LF для всего, что реально исполняется на Linux, независимо от настроек
+# Git на машине разработчика.
+
+* text=auto eol=lf
+
+*.sh text eol=lf
+*.py text eol=lf
+Dockerfile text eol=lf
+*.yml text eol=lf
+*.yaml text eol=lf
+
+# Бинарные — не трогать вообще
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.webp binary
+*.ico binary
+*.woff binary
+*.woff2 binary
